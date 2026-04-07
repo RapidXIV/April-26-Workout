@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<meta name="theme-color" content="#0a0a0a">
+<title>April 2026</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --accent: #e8f44a;
+    --green: #3ecf6c;
+    --green-bg: rgba(62,207,108,0.12);
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; min-height: 100vh; overscroll-behavior: none; }
+
+  #app { max-width: 480px; margin: 0 auto; padding: 0 0 3rem; }
+
+  /* Tab bar */
+  #tab-bar { display: flex; gap: 3px; padding: 5px; background: var(--surface); border-bottom: 0.5px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .day-btn { flex: 1; padding: 10px 2px 8px; border: none; background: transparent; font-size: 13px; font-weight: 400; color: var(--text3); cursor: pointer; border-radius: var(--radius-sm); position: relative; font-family: inherit; letter-spacing: 0.01em; transition: color 0.1s; }
+  .day-btn.active { background: var(--surface2); color: var(--text); font-weight: 600; }
+  .day-btn.is-today::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .day-btn.is-done::before { content: ''; position: absolute; top: 6px; right: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+
+  /* Header */
+  #header { padding: 20px 16px 12px; display: flex; justify-content: space-between; align-items: flex-end; }
+  #day-full { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-bottom: 3px; }
+  #day-name { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+  #day-dur { font-size: 13px; color: var(--text3); font-weight: 500; }
+
+  /* Sections */
+  .section { padding: 0 16px 16px; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .section-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; }
+  .section-dur { font-size: 11px; color: var(--text3); }
+  .section-card { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); overflow: hidden; }
+  .ex-row { display: flex; justify-content: space-between; align-items: center; padding: 15px 16px; border-top: 0.5px solid var(--border); }
+  .ex-row:first-child { border-top: none; }
+  .ex-name { font-size: 16px; color: var(--text); font-weight: 400; }
+  .ex-time { font-size: 12px; font-weight: 600; color: var(--text3); background: var(--surface2); padding: 4px 9px; border-radius: 20px; letter-spacing: 0.02em; white-space: nowrap; }
+
+  /* Complete area */
+  #complete-area { padding: 4px 16px 0; }
+  .complete-btn { width: 100%; padding: 17px; background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 16px; font-weight: 600; color: var(--text); cursor: pointer; font-family: inherit; letter-spacing: 0.01em; transition: opacity 0.1s; }
+  .complete-btn:active { opacity: 0.6; }
+  .done-banner { width: 100%; padding: 17px; background: var(--green-bg); border: 0.5px solid rgba(62,207,108,0.25); border-radius: var(--radius); font-size: 15px; font-weight: 600; color: var(--green); text-align: center; }
+  .undo-btn { display: block; margin: 10px auto 0; background: none; border: none; cursor: pointer; font-size: 13px; color: var(--text3); font-family: inherit; text-decoration: underline; }
+
+  /* History */
+  #history-area { padding: 20px 16px 0; }
+  .hist-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--text3); text-transform: uppercase; margin-bottom: 10px; }
+  .hist-item { font-size: 14px; color: var(--text2); padding: 6px 0; border-bottom: 0.5px solid var(--border); }
+  .hist-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="tab-bar"></div>
+  <div id="header">
+    <div>
+      <div id="day-full"></div>
+      <div id="day-name"></div>
+    </div>
+    <div id="day-dur"></div>
+  </div>
+  <div id="sections"></div>
+  <div id="complete-area"></div>
+  <div id="history-area"></div>
+</div>
+
+<script>
+const DAYS = [
+  { key:'mon', label:'M', full:'Monday', name:'Conditioning', duration:60,
+    warmUp:[{n:'Walk x3',t:'5 min'},{n:'Foam Roll',t:'4 min'},{n:'Leg Swings',t:'3 min'},{n:'Ankle Roll Balance',t:'2 min'}],
+    mainWork:[{n:'Run',t:'40 min'},{n:'Heavy Bag (Light)',t:'5 min'}],
+    stretch:[{n:'Split Ham Stretch',t:'1 min'}] },
+  { key:'tue', label:'T', full:'Tuesday', name:'Push', duration:45,
+    warmUp:[{n:'Walk x3',t:'5 min'},{n:'Foam Roll',t:'4 min'},{n:'Cuban Press',t:'3 min'},{n:'Face Pulls',t:'2 min'}],
+    mainWork:[{n:'DB Bench',t:'15 min'},{n:'DB OH Press',t:'AMRAP'},{n:'Cable Crossovers',t:'15 min'},{n:'Triceps Pushdown',t:'AMRAP'}],
+    stretch:[{n:'Doorway Stretch 120°',t:'1 min'}] },
+  { key:'wed', label:'W', full:'Wednesday', name:'Pull', duration:45,
+    warmUp:[{n:'Walk x3',t:'5 min'},{n:'Foam Roll',t:'4 min'},{n:'Scap Pull-ups',t:'3 min'},{n:'Cat-Cow',t:'2 min'}],
+    mainWork:[{n:'Deadlift',t:'10 min'},{n:'Pull-ups',t:'10 min'},{n:'Face Pull',t:'AMRAP'},{n:'Lawnmower',t:'10 min'},{n:'DB Curl',t:'AMRAP'}],
+    stretch:[{n:"Child's Pose",t:'1 min'}] },
+  { key:'thu', label:'Th', full:'Thursday', name:'Mobility', duration:45,
+    warmUp:[{n:'Walk x3',t:'5 min'},{n:'Foam Roll',t:'4 min'},{n:'Neck Holds',t:'3 min'},{n:'Head Nods',t:'2 min'}],
+    mainWork:[{n:'Cali Mobility',t:'25 min'},{n:'Dead Bug',t:'5 min'},{n:'Cobra',t:'AMRAP'}],
+    stretch:[{n:'Couch Stretch',t:'1 min'}] },
+  { key:'fri', label:'F', full:'Friday', name:'Legs', duration:45,
+    warmUp:[{n:'Walk x3',t:'5 min'},{n:'Foam Roll',t:'4 min'},{n:'Lateral Band Walk',t:'3 min'},{n:'Single Leg RDL',t:'2 min'}],
+    mainWork:[{n:'Squat',t:'10 min'},{n:'RDL',t:'10 min'},{n:'Ham Curl',t:'10 min'},{n:'Calf Raise',t:'AMRAP'}],
+    stretch:[{n:'Lying Ham Stretch',t:'1 min'}] },
+  { key:'sat', label:'Sa', full:'Saturday', name:'Mob & Cond', duration:60,
+    warmUp:[{n:'Walk x3',t:'5 min'},{n:'Foam Roll',t:'4 min'},{n:'Leg Swings',t:'3 min'},{n:'Ankle Roll Balance',t:'2 min'}],
+    mainWork:[{n:'Jog',t:'15 min'},{n:'Heavy Bag',t:'15 min'},{n:'Ball Slam',t:'HIIT'},{n:'Cali Mobility',t:'15 min'}],
+    stretch:[{n:'Doorway Stretch 120°',t:'1 min'}] },
+  { key:'sun', label:'Su', full:'Sunday', name:'Yoga', duration:90,
+    warmUp:null,
+    mainWork:[{n:'Bikram Yoga',t:'90 min'}],
+    stretch:null },
+];
+
+const DAY_IDX = {0:'sun',1:'mon',2:'tue',3:'wed',4:'thu',5:'fri',6:'sat'};
+const todayKey = DAY_IDX[new Date().getDay()];
+const todayStr = new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+let activeKey = todayKey;
+let completions = {};
+
+try { completions = JSON.parse(localStorage.getItem('workout_completions_apr26') || '{}'); } catch(e) {}
+
+function save() {
+  try { localStorage.setItem('workout_completions_apr26', JSON.stringify(completions)); } catch(e) {}
+}
+
+function hasDoneToday(key) { return (completions[key]||[]).includes(todayStr); }
+
+function buildSection(title, dur, exs) {
+  if (!exs) return '';
+  const rows = exs.map(ex => `<div class="ex-row"><span class="ex-name">${ex.n}</span><span class="ex-time">${ex.t}</span></div>`).join('');
+  return `<div class="section">
+    <div class="section-header">
+      <span class="section-title">${title}</span>
+      ${dur ? `<span class="section-dur">${dur} min</span>` : ''}
+    </div>
+    <div class="section-card">${rows}</div>
+  </div>`;
+}
+
+function render() {
+  const day = DAYS.find(d => d.key === activeKey);
+
+  // tabs
+  document.getElementById('tab-bar').innerHTML = DAYS.map(d =>
+    `<button class="day-btn${d.key===activeKey?' active':''}${d.key===todayKey?' is-today':''}${hasDoneToday(d.key)?' is-done':''}" onclick="switchDay('${d.key}')">${d.label}</button>`
+  ).join('');
+
+  // header
+  document.getElementById('day-full').textContent = day.full;
+  document.getElementById('day-name').textContent = day.name;
+  document.getElementById('day-dur').textContent = day.duration + ' min';
+
+  // sections
+  document.getElementById('sections').innerHTML =
+    buildSection('Warm up', 14, day.warmUp) +
+    buildSection('Main work', null, day.mainWork) +
+    buildSection('Stretch', 1, day.stretch);
+
+  // complete
+  const ca = document.getElementById('complete-area');
+  if (hasDoneToday(activeKey)) {
+    ca.innerHTML = `<div class="done-banner">Completed — ${todayStr}</div><button class="undo-btn" onclick="undoComplete()">undo</button>`;
+  } else {
+    ca.innerHTML = `<button class="complete-btn" onclick="markComplete()">Mark complete</button>`;
+  }
+
+  // history
+  const hist = (completions[activeKey] || []);
+  const ha = document.getElementById('history-area');
+  if (hist.length > 0) {
+    ha.innerHTML = `<div class="hist-label">History</div>` + hist.map(d => `<div class="hist-item">${d}</div>`).join('');
+  } else {
+    ha.innerHTML = '';
+  }
+}
+
+function switchDay(key) { activeKey = key; render(); window.scrollTo(0,0); }
+
+function markComplete() {
+  if (!completions[activeKey]) completions[activeKey] = [];
+  if (!completions[activeKey].includes(todayStr)) completions[activeKey] = [todayStr, ...completions[activeKey]];
+  save(); render();
+}
+
+function undoComplete() {
+  if (completions[activeKey]) completions[activeKey] = completions[activeKey].filter(d => d !== todayStr);
+  save(); render();
+}
+
+render();
+</script>
+</body>
+</html>
